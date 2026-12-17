@@ -165,18 +165,63 @@ export default function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const firstMenuLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const menuOverlayRef = useRef<HTMLDivElement | null>(null);
 
   // Perf: matchMedia fires once per breakpoint crossing instead of once per
   // pixel of resize, so no more full-page re-renders while dragging the window.
   useEffect(() => {
     const mql = window.matchMedia("(max-width: 767px)");
-    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    const onChange = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+      if (!e.matches) setMobileMenuOpen(false);
+    };
     setIsMobile(mql.matches);
     mql.addEventListener("change", onChange);
     return () => mql.removeEventListener("change", onChange);
   }, []);
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    firstMenuLinkRef.current?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const focusable = menuOverlayRef.current?.querySelectorAll<HTMLElement>(
+          'a[href]:not([tabindex="-1"]), button:not([tabindex="-1"])'
+        );
+        if (!focusable?.length) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   return (
     <>
@@ -224,27 +269,103 @@ export default function HomePage() {
             </a>
             <button
               id="mobile-menu-btn"
-              className="md:hidden p-2 text-blue-grey hover:text-white rounded-xl bg-midnight-elevated active:scale-95 transition-transform"
+              ref={menuButtonRef}
+              className="md:hidden relative z-[70] p-2 text-blue-grey hover:text-white rounded-xl bg-midnight-elevated active:scale-95 transition-transform"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
             >
-              {mobileMenuOpen ? <X /> : <List />}
+              <span className="block transition-transform duration-300" style={{ transform: mobileMenuOpen ? "rotate(90deg)" : "rotate(0deg)" }}>
+                {mobileMenuOpen ? <X size={22} /> : <List size={22} />}
+              </span>
             </button>
           </div>
         </nav>
 
-        {isMobile && mobileMenuOpen && (
-          <div className="absolute top-20 left-4 right-4 surface-navy rounded-2xl p-6 shadow-2xl flex flex-col gap-4 border border-white/10 z-50 animate-in slide-in-from-top-2 duration-300">
-            <Link href="#work" className="text-lg font-medium text-soft-white hover:text-white transition-colors" onClick={closeMobileMenu}>Work</Link>
-            <Link href="#capabilities" className="text-lg font-medium text-soft-white hover:text-white transition-colors" onClick={closeMobileMenu}>Capabilities</Link>
-            <Link href="#process" className="text-lg font-medium text-soft-white hover:text-white transition-colors" onClick={closeMobileMenu}>Process</Link>
-            <Link href="#faq" className="text-lg font-medium text-soft-white hover:text-white transition-colors" onClick={closeMobileMenu}>FAQ</Link>
-            <a href="mailto:contact@josephdev.com?subject=Project%20Inquiry" className="mt-2 w-full text-center rounded-xl btn-primary" onClick={closeMobileMenu}>
-              Book a call
-            </a>
-          </div>
-        )}
       </header>
+
+      <div
+        id="mobile-navigation"
+        ref={menuOverlayRef}
+        className={`mobile-menu-overlay${mobileMenuOpen && isMobile ? " is-open" : ""}`}
+        aria-hidden={!mobileMenuOpen || !isMobile}
+        role="dialog"
+        aria-modal={mobileMenuOpen && isMobile}
+        aria-label="Main navigation"
+      >
+        <div className="mobile-menu-orb" aria-hidden="true" />
+        <div className="mobile-menu-content">
+          <div className="mobile-menu-topline">
+            <a href="#" className="mobile-menu-brand" onClick={closeMobileMenu} tabIndex={mobileMenuOpen && isMobile ? 0 : -1}>
+              <Image src="/images/headshot.webp" alt="" width={40} height={40} className="rounded-full object-cover border border-white/15" />
+              <span>
+                <strong>Joseph O.</strong>
+                <small>Software Developer & Product Builder</small>
+              </span>
+            </a>
+            <span className="mobile-menu-index">MENU <i>—</i> 01 / 01</span>
+            <button
+              type="button"
+              className="mobile-menu-close"
+              aria-label="Close menu"
+              onClick={() => {
+                closeMobileMenu();
+                menuButtonRef.current?.focus();
+              }}
+              tabIndex={mobileMenuOpen && isMobile ? 0 : -1}
+            >
+              <X size={21} />
+            </button>
+          </div>
+
+          <div className="mobile-menu-main">
+            <div className="mobile-menu-heading">
+              <span className="mobile-menu-kicker"><span /> Navigate</span>
+              <p>Good work starts<br />with a clear direction.</p>
+            </div>
+
+            <nav className="mobile-menu-links" aria-label="Main">
+              {[
+                { label: "Work", href: "#work" },
+                { label: "Capabilities", href: "#capabilities" },
+                { label: "Process", href: "#process" },
+                { label: "FAQ", href: "#faq" },
+              ].map((item, index) => (
+                <Link
+                  key={item.href}
+                  ref={index === 0 ? firstMenuLinkRef : undefined}
+                  href={item.href}
+                  className="mobile-menu-link"
+                  style={{ "--menu-index": index } as React.CSSProperties}
+                  onClick={closeMobileMenu}
+                  tabIndex={mobileMenuOpen && isMobile ? 0 : -1}
+                >
+                  <span className="mobile-menu-link-number">0{index + 1}</span>
+                  <span className="mobile-menu-link-label">{item.label}</span>
+                  <ArrowRight className="mobile-menu-link-arrow" size={24} weight="light" />
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          <div className="mobile-menu-footer">
+            <a
+              href="mailto:contact@josephdev.com?subject=Project%20Inquiry"
+              className="mobile-menu-cta"
+              onClick={closeMobileMenu}
+              tabIndex={mobileMenuOpen && isMobile ? 0 : -1}
+            >
+              <span><small>Have a project in mind?</small>Let’s build something meaningful.</span>
+              <span className="mobile-menu-cta-icon"><ArrowRight size={22} /></span>
+            </a>
+            <div className="mobile-menu-footer-meta">
+              <span><i /> Available for select projects</span>
+              <span>© {new Date().getFullYear()} Joseph O.</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <main id="main-content" className="pt-16 md:pt-20">
         <section className="relative min-h-[85vh] py-8 md:py-12 px-4 max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 items-center">

@@ -120,7 +120,27 @@ export function WorkSection() {
       domain: "promixaccounting.com",
       imageSrc: "/projects/promix.webp",
       link: "https://promixaccounting.com/"
-    }
+    },
+    {
+      title: "BimwuraXtreme",
+      category: "Livestock Solutions",
+      description: "Helps poultry, cattle, and mixed farms protect animal health, support recovery, and keep production moving with practical veterinary products and nutrition.",
+      tech: ["Veterinary Products", "Animal Nutrition", "Farm Support"],
+      status: "Livestock Solutions",
+      domain: "BimwuraXtreme",
+      imageSrc: "/projects/bimwura.webp",
+      link: "https://bimwuraxtreme.netlify.app/"
+    },
+    /* {
+      title: "The True Revelation Gospel Invasion Group",
+      category: "Evangelism & Community",
+      description: "A digital home for TTRGIG, an evangelism group sharing its mission, outreach, and ways for people to get involved.",
+      tech: ["Evangelism", "Campus Outreach", "Community"],
+      status: "Community Platform",
+      domain: "TTRGIG",
+      imageSrc: "/projects/ttrgig.webp",
+      link: "https://ttrgig.vercel.app/"
+    } */
   ];
 
   return (
@@ -136,23 +156,32 @@ export function WorkSection() {
           </h2>
         </div>
         <p className="text-blue-grey max-w-md mt-4 md:mt-0 text-sm">
-          A showcase of government portals, cloud accounting platforms, and community proptech applications built with precision.
+          A showcase of government portals, business platforms, livestock solutions, and community-focused digital experiences.
         </p>
       </div>
 
       {/* Grid Layout for Laptops */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-24">
-        {projects.map((project, index) => (
+        {projects.map((project, index) => {
+          const mockup = (
+            <LaptopMockup
+              imageSrc={project.imageSrc}
+              url={project.domain}
+              alt={project.title}
+            />
+          );
+
+          return (
           <div key={index} className="flex flex-col">
             
             {/* The MacBook */}
-            <a href={project.link} target="_blank" rel="noopener noreferrer" className="block w-full mb-8">
-              <LaptopMockup 
-                imageSrc={project.imageSrc} 
-                url={project.domain} 
-                alt={project.title} 
-              />
-            </a>
+            <div className="block w-full mb-8">
+              {project.link ? (
+                <a href={project.link} target="_blank" rel="noopener noreferrer">
+                  {mockup}
+                </a>
+              ) : mockup}
+            </div>
 
             {/* Project Details Below Laptop */}
             <div className="px-2">
@@ -202,7 +231,8 @@ export function WorkSection() {
             </div>
 
           </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
